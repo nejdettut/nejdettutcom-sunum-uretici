@@ -13,6 +13,7 @@ type PptxTextOptions = {
   color?: string;
   fontFace?: string;
   align?: "left" | "center" | "right";
+  valign?: "top" | "middle" | "bottom";
   paraSpaceAfter?: number;
 };
 
@@ -69,7 +70,7 @@ export async function buildPptxBlob(
     y: 2.4,
     w: 12,
     h: 1.5,
-    fontSize: 44,
+    fontSize: deck.title.length > 45 ? 32 : 44,
     bold: true,
     color: palette.title,
     fontFace: "Calibri",
@@ -100,7 +101,7 @@ export async function buildPptxBlob(
       y: 0.4,
       w: 12,
       h: 0.8,
-      fontSize: 30,
+      fontSize: slide.heading.length > 55 ? 24 : 30,
       bold: true,
       color: palette.heading,
       fontFace: "Calibri",
@@ -116,6 +117,7 @@ export async function buildPptxBlob(
         color: palette.body,
         fontFace: "Calibri",
         paraSpaceAfter: 8,
+        valign: "top",
       },
     );
     s.addText(`${idx + 1} / ${deck.slides.length}`, {

@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Dark styles are screen-only so that printing / PDF stays readable. */
+@custom-variant dark {
+  @media screen and (prefers-color-scheme: dark) {
+    @slot;
+  }
+}
+
 @theme {
   --color-brand-navy: #c2410c;
   --color-brand-turquoise: #f59e0b;
@@ -43,7 +50,7 @@ body {
   min-height: 100vh;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   body {
     color: #e2e8f0;
     background:
@@ -58,5 +65,14 @@ body {
         transparent 55%
       ),
       linear-gradient(180deg, #0b1220 0%, #0a0f1b 100%);
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+    min-height: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

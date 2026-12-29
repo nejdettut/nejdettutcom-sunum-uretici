@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { downloadBlob, fileSlug } from "@/lib/download";
 
 type Audience =
   | "cocuk-ilkokul"
@@ -53,7 +54,7 @@ const THEMES: {
   { value: "navy", label: "Klasik Lacivert", bg: "bg-white", text: "text-[#1E3A8A]", accent: "bg-[#06B6D4]" },
   { value: "warm", label: "Sıcak Toprak", bg: "bg-[#FDF6EC]", text: "text-[#92400E]", accent: "bg-[#EA580C]" },
   { value: "pastel", label: "Pastel Yumuşak", bg: "bg-[#F5F3FF]", text: "text-[#6D28D9]", accent: "bg-[#EC4899]" },
-  { value: "dark", label: "Koyu Profesyonel", bg: "bg-[#0F172A]", text: "text-[#F8FAFC]", accent: "bg-[#06B6D4]" },
+  { value: "dark", label: "Koyu Profesyonel", bg: "bg-[#0F172A]", text: "text-[#F8FAFC]", accent: "bg-[#F59E0B]" },
 ];
 
 const SLIDE_COUNTS: { value: SlideCount; label: string }[] = [
@@ -77,7 +78,7 @@ const BTN_OUTLINE =
   "inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white/70 px-4 py-2 text-sm font-medium text-slate-900 shadow-sm backdrop-blur transition hover:bg-slate-50 hover:shadow disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100 dark:hover:bg-slate-900";
 
 const CARD =
-  "rounded-2xl border border-slate-200 bg-white/80 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/60";
+  "rounded-2xl border border-slate-200 bg-white/80 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/60 print:break-inside-avoid print:shadow-none";
 
 const MUTED_TEXT = "text-slate-500 dark:text-slate-400";
 
@@ -106,11 +107,12 @@ export function SunumUreticiApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, audience, slideCount, theme, notes }),
       });
-      const data = await r.json();
-      if (!r.ok) setError(data.error ?? "Bilinmeyen hata.");
-      else setDeck(data as Deck);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Ağ hatası.");
+      const data = await r.json().catch(() => null);
+      if (!r.ok || !data) {
+        setError(data?.error ?? "Sunucu yanıt veremedi. Lütfen tekrar dene.");
+      } else setDeck(data as Deck);
+    } catch {
+      setError("Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.");
     } finally {
       setLoading(false);
     }
@@ -123,21 +125,10 @@ export function SunumUreticiApp() {
     try {
       const { buildPptxBlob } = await import("@/lib/pptx");
       const blob = await buildPptxBlob(deck, theme);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      const slug = topic
-        .replace(/[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ _-]/g, "")
-        .replace(/\s+/g, "-")
-        .toLowerCase()
-        .slice(0, 40) || "sunum";
-      a.download = `${slug}.pptx`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      downloadBlob(blob, `${fileSlug(deck.title || topic, "sunum")}.pptx`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "İndirme hatası.");
+      console.error(err);
+      setError("Sunum dosyası oluşturulamadı. Lütfen tekrar dene.");
     } finally {
       setExporting(false);
     }
@@ -146,9 +137,9 @@ export function SunumUreticiApp() {
   const activeTheme = THEMES.find((t) => t.value === theme) ?? THEMES[0];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className="grid gap-6 lg:grid-cols-5 print:block">
       {/* Input column */}
-      <div className="space-y-4 lg:col-span-2">
+      <div className="space-y-4 lg:col-span-2 print:hidden">
         <div className={CARD}>
           <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -362,7 +353,7 @@ export function SunumUreticiApp() {
                   {deck.subtitle}
                 </p>
               </div>
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap gap-2 print:hidden">
                 <button
                   type="button"
                   onClick={downloadPptx}
